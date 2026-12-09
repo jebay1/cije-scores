@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Find My Team</title>
+<meta name="theme-color" content="#14213d">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+  :root{
+    --bg:#f3f4f7; --card:#ffffff; --ink:#14213d; --dim:#6b7280; --line:#e3e6ee;
+    --accent:#d32f3f; --gold:#c8860a; --green:#0a8a5c; --red:#d32f3f; --blue:#0072bc;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'Barlow',system-ui,sans-serif;-webkit-text-size-adjust:100%}
+  .qid,.num,h1,h2,.big{font-family:'Barlow Condensed',system-ui,sans-serif}
+  header{background:var(--ink);color:#fff;padding:14px 16px 12px;padding-top:max(14px,env(safe-area-inset-top))}
+  header h1{margin:0;font-size:24px;font-weight:800;letter-spacing:.5px}
+  header .ev{font-size:14px;opacity:.8;margin-top:2px}
+  header .ev button{background:none;border:0;color:#9cc7ff;font:inherit;padding:0;margin-left:6px;text-decoration:underline;cursor:pointer}
+  main{max-width:520px;margin:0 auto;padding:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+  .muted{color:var(--dim)}
+  .center{text-align:center}
+  label.lbl{display:block;font-weight:600;margin-bottom:8px}
+  .row{display:flex;gap:8px}
+  input#team{flex:1;min-width:0;font-size:22px;padding:12px 14px;border:2px solid var(--line);border-radius:10px;text-transform:uppercase;font-family:'Barlow Condensed',sans-serif;font-weight:700;letter-spacing:.5px}
+  input#team:focus{outline:none;border-color:var(--blue)}
+  .btn{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:0 18px;font-size:18px;font-weight:700;font-family:'Barlow Condensed',sans-serif;cursor:pointer}
+  .evbtn{display:block;width:100%;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px;font:inherit;cursor:pointer;color:var(--ink)}
+  .evbtn b{font-family:'Barlow Condensed',sans-serif;font-size:20px;display:block}
+  .chip{display:inline-block;font-size:12px;font-weight:700;border-radius:20px;padding:2px 9px;color:#fff;background:var(--blue);vertical-align:middle}
+  .chip.v5{background:var(--red)} .chip.go{background:#0c7779}
+  .err{color:var(--red);font-weight:600;margin-top:10px}
+  .teamhead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:4px 2px 12px}
+  .teamhead .big{font-size:40px;font-weight:800;line-height:1}
+  .teamhead .school{color:var(--dim);font-size:15px}
+  .teamhead button{background:none;border:0;color:var(--blue);font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
+  .next{border:0;color:#fff;background:linear-gradient(135deg,#14213d,#24365f)}
+  .next.now{background:linear-gradient(135deg,#b3202e,#d32f3f)}
+  .next.deck{background:linear-gradient(135deg,#a86f05,#c8860a)}
+  .next .tag{font-size:13px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;opacity:.85}
+  .next .where{font-family:'Barlow Condensed',sans-serif;font-size:44px;font-weight:800;line-height:1.05;margin:6px 0 2px}
+  .next .what{font-size:17px}
+  .next .status{margin-top:10px;font-weight:700;font-size:17px;background:rgba(255,255,255,.16);border-radius:8px;padding:8px 10px}
+  .stats{display:flex;gap:8px;margin-bottom:14px}
+  .stat{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 8px;text-align:center}
+  .stat .num{font-size:30px;font-weight:800;line-height:1}
+  .stat .l{font-size:12px;color:var(--dim);font-weight:600;letter-spacing:1px;text-transform:uppercase;margin-top:4px}
+  h2{font-size:20px;margin:0 0 8px;font-weight:800}
+  table{width:100%;border-collapse:collapse;font-size:16px}
+  td{padding:9px 4px;border-top:1px solid var(--line);vertical-align:middle}
+  tr:first-child td{border-top:0}
+  td.qid{font-weight:700;font-size:18px;width:58px}
+  td.r{text-align:right;white-space:nowrap}
+  .res{display:inline-block;width:24px;text-align:center;border-radius:5px;color:#fff;font-weight:700;font-size:13px;margin-left:6px}
+  .W{background:var(--green)} .L{background:var(--red)} .T{background:var(--gold)}
+  .side{font-weight:700} .side.red{color:var(--red)} .side.blue{color:var(--blue)}
+  .stale{background:#fff4d6;border:1px solid #f0d58a;color:#7a5400;border-radius:10px;padding:10px 12px;margin-bottom:14px;font-weight:600}
+  footer{color:var(--dim);font-size:13px;text-align:center;padding:4px 0 24px}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>Find My Team</h1>
+  <div class="ev" id="evline">Loading…</div>
+</header>
+<main>
+  <div id="view-events" class="hidden"></div>
+
+  <div id="view-pick" class="hidden">
+    <div class="card">
+      <label class="lbl" for="team">Type your team number</label>
+      <form class="row" id="pickform" autocomplete="off">
+        <input id="team" list="teamlist" inputmode="text" autocapitalize="characters" spellcheck="false" placeholder="e.g. 2YOSS">
+        <button class="btn" type="submit">Go</button>
+      </form>
+      <datalist id="teamlist"></datalist>
+      <div class="err hidden" id="pickerr"></div>
+    </div>
+  </div>
+
+  <div id="view-team" class="hidden"></div>
+  <footer id="foot"></footer>
+</main>
+
+<script>
+// ======================================================================
+//  Paste the SAME Firebase config you put in scoreboard.html
+// ======================================================================
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBao6VxBdyiOSEyAqcwtFDkJ_tSI7MX7ZU",
+  authDomain: "cije-robotics-scores.firebaseapp.com",
+  projectId: "cije-robotics-scores",
+  storageBucket: "cije-robotics-scores.firebasestorage.app",
+  messagingSenderId: "342911211674",
+  appId: "1:342911211674:web:90ccd515f325b44601a723"
+};
+const LIVE_HOURS = 18;      // events updated within this many hours count as "today"
+const STALE_MIN  = 10;      // the scoreboard checks in at least every 8 min; warn if it's been longer than this
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = { get(k){ try{return localStorage.getItem(k);}catch(e){return null;} }, set(k,v){ try{localStorage.setItem(k,v);}catch(e){} }, del(k){ try{localStorage.removeItem(k);}catch(e){} } };
+const TYPE = { MS_IQ:['VEX IQ',''], HS_V5:['VEX V5','v5'], GO:['VEX GO','go'] };
+const show = id => ['view-events','view-pick','view-team'].forEach(v => $(v).classList.toggle('hidden', v!==id));
+
+let db, eventId=null, eventData=null, teamId=null, unsub=null, staleTimer=null;
+
+function evLine(){
+  if(!eventData){ $('evline').textContent='CIJE Robotics'; return; }
+  const [label,cls] = TYPE[eventData.type]||['VEX',''];
+  $('evline').innerHTML = esc(eventData.name)+' <span class="chip '+cls+'">'+label+'</span>'
+    + (window._eventCount>1 ? '<button onclick="changeEvent()">change</button>' : '');
+}
+
+async function init(){
+  if(typeof firebase==='undefined'){ fail('Could not load. Check your internet connection and refresh.'); return; }
+  if(String(FIREBASE_CONFIG.apiKey).startsWith('PASTE')){ fail('This page has not been set up yet (Firebase config missing).'); return; }
+  firebase.initializeApp(FIREBASE_CONFIG);
+  db = firebase.firestore();
+  const since = firebase.firestore.Timestamp.fromMillis(Date.now() - LIVE_HOURS*3600e3);
+  let snap;
+  try{ snap = await db.collection('events').where('updatedAt','>=',since).orderBy('updatedAt','desc').get(); }
+  catch(e){ fail('Could not reach the scores. Check your connection and refresh.'); console.error(e); return; }
+  const events = snap.docs.map(d => ({id:d.id, ...d.data()}));
+  window._eventCount = events.length;
+  if(!events.length){
+    $('evline').textContent='CIJE Robotics';
+    $('view-events').innerHTML='<div class="card center"><h2>No tournament is live right now</h2><div class="muted">Check back once matches start.</div></div>';
+    show('view-events'); return;
+  }
+  const saved = store.get('fmt_event');
+  if(events.length===1) return openEvent(events[0].id);
+  if(saved && events.some(e=>e.id===saved)) return openEvent(saved);
+  listEvents(events);
+}
+
+function listEvents(events){
+  $('evline').textContent='Pick your tournament';
+  $('view-events').innerHTML = events.map(e => {
+    const [label,cls] = TYPE[e.type]||['VEX',''];
+    return '<button class="evbtn" onclick="openEvent(\''+esc(e.id)+'\')"><b>'+esc(e.name)+'</b><span class="chip '+cls+'">'+label+'</span></button>';
+  }).join('');
+  show('view-events');
+}
+async function changeEvent(){ if(unsub) unsub(); unsub=null; store.del('fmt_event'); store.del('fmt_team'); eventData=null; teamId=null; await init(); }
+
+function openEvent(id){
+  eventId=id; store.set('fmt_event',id);
+  if(unsub) unsub();
+  let first=true;
+  unsub = db.collection('events').doc(id).onSnapshot(doc => {
+    if(!doc.exists){ store.del('fmt_event'); init(); return; }
+    eventData = doc.data(); evLine();
+    $('teamlist').innerHTML = Object.keys(eventData.teams||{}).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).map(t=>'<option value="'+esc(t)+'">').join('');
+    if(first){
+      first=false;
+      const savedTeam = store.get('fmt_team_'+id);
+      if(savedTeam && eventData.teams[savedTeam]){ teamId=savedTeam; }
+      else { show('view-pick'); setTimeout(()=>$('team').focus(),50); }
+    }
+    if(teamId) renderTeam();
+    footer();
+  }, err => { console.error(err); fail('Lost connection to the scores. Refresh to try again.'); });
+}
+
+$('pickform').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const typed = $('team').value.trim().replace(/\s+/g,'').toUpperCase();
+  const keys = Object.keys((eventData&&eventData.teams)||{});
+  const hit = keys.find(k => k.replace(/\s+/g,'').toUpperCase()===typed);
+  if(!hit){
+    $('pickerr').textContent = typed ? 'No team "'+typed+'" in this tournament. Check the number on your team sign.' : 'Type your team number first.';
+    $('pickerr').classList.remove('hidden'); return;
+  }
+  $('pickerr').classList.add('hidden');
+  teamId=hit; store.set('fmt_team_'+eventId, hit); renderTeam(); window.scrollTo(0,0);
+});
+function changeTeam(){ teamId=null; store.del('fmt_team_'+eventId); $('team').value=''; show('view-pick'); $('team').focus(); }
+
+function joinTeams(a){ return (a||[]).map(esc).join(' &amp; '); }
+
+function renderTeam(){
+  const t = eventData.teams[teamId];
+  if(!t){ changeTeam(); return; }
+  const isV5 = eventData.type==='HS_V5';
+  const up = t.up||[], hist = t.hist||[];
+  let html = '<div class="teamhead"><div><div class="big">'+esc(teamId)+'</div>'
+    + (t.school?'<div class="school">'+esc(t.school)+'</div>':'') + '</div>'
+    + '<button onclick="changeTeam()">Change team</button></div>';
+
+  html += '<div id="stalebox"></div>';
+
+  // ---- next match
+  if(up.length){
+    const n = up[0];
+    const cls = n.b===0 ? 'now' : n.b===1 ? 'deck' : '';
+    const status = n.b===0 ? 'Your match is up NOW — go to the field!' : n.b===1 ? 'You\'re ON DECK — head to the field' : n.b+' matches before yours';
+    let who='';
+    if(isV5) who = '<span style="text-transform:uppercase;font-weight:700">'+esc(n.side)+' alliance</span>'+(n.with&&n.with.length?' with '+joinTeams(n.with):'')+(n.vs&&n.vs.length?' · vs '+joinTeams(n.vs):'');
+    else if(n.with&&n.with.length) who = 'Partner: '+joinTeams(n.with);
+    html += '<div class="card next '+cls+'"><div class="tag">Next match · '+esc(n.m)+(n.t?' · '+esc(n.t):'')+'</div>'
+      + '<div class="where">'+(n.f ? 'Field: '+esc(n.f) : esc(n.m))+'</div>'
+      + (who?'<div class="what">'+who+'</div>':'')
+      + '<div class="status">'+status+'</div></div>';
+  } else {
+    html += '<div class="card center"><h2>'+(eventData.current==='DONE'?'Qualifying matches are done':'No more matches for you')+'</h2><div class="muted">Watch the scoreboard for playoffs and awards.</div></div>';
+  }
+
+  // ---- stats
+  const N = eventData.teamsCount || Object.keys(eventData.teams).length;
+  if(isV5){
+    html += '<div class="stats"><div class="stat"><div class="num">#'+esc(t.rank)+'</div><div class="l">of '+N+'</div></div>'
+      + '<div class="stat"><div class="num">'+esc(t.wp)+'</div><div class="l">Avg WP</div></div>'
+      + '<div class="stat"><div class="num">'+esc(t.sp)+'</div><div class="l">Avg SP</div></div>'
+      + '<div class="stat"><div class="num">'+esc(t.rec||'—')+'</div><div class="l">W-L-T</div></div></div>';
+  } else {
+    html += '<div class="stats"><div class="stat"><div class="num">#'+esc(t.rank)+'</div><div class="l">of '+N+'</div></div>'
+      + '<div class="stat"><div class="num">'+esc(t.pts)+'</div><div class="l">Points</div></div>'
+      + '<div class="stat"><div class="num">'+esc(t.played)+'</div><div class="l">Played</div></div></div>';
+  }
+
+  // ---- rest of schedule
+  if(up.length>1){
+    html += '<div class="card"><h2>Coming up</h2><table>'
+      + up.slice(1).map(u => '<tr><td class="qid">'+esc(u.m)+'</td><td>'
+          + (u.f?'<b>'+esc(u.f)+'</b>':'') + (isV5?' <span class="side '+esc(u.side)+'">'+esc(u.side)+'</span>':'')
+          + (u.with&&u.with.length?'<div class="muted" style="font-size:14px">with '+joinTeams(u.with)+(isV5&&u.vs?' · vs '+joinTeams(u.vs):'')+'</div>':'')
+          + '</td><td class="r muted">'+esc(u.t||'')+'</td></tr>').join('')
+      + '</table></div>';
+  }
+
+  // ---- past scores (newest first)
+  if(hist.length){
+    html += '<div class="card"><h2>Your scores</h2><table>'
+      + hist.slice().reverse().map(h => '<tr><td class="qid">'+esc(h.m)+'</td><td class="r"><span class="num" style="font-size:22px;font-weight:800">'+esc(h.s)+'</span>'
+          + (isV5 ? '<span class="muted"> – '+esc(h.o)+'</span><span class="res '+esc(h.r)+'">'+esc(h.r)+'</span>' : '')
+          + '</td></tr>').join('')
+      + '</table>'
+      + (isV5?'':'<div class="muted" style="font-size:13px;margin-top:8px">After 4 matches your lowest score is dropped from your points.</div>')
+      + '</div>';
+  }
+  $('view-team').innerHTML = html;
+  show('view-team');
+  staleCheck();
+}
+
+function staleCheck(){
+  const box = $('stalebox'); if(!box || !eventData || !eventData.updatedAt) return;
+  const ageMin = (Date.now() - eventData.updatedAt.toMillis())/60000;
+  box.innerHTML = ageMin > STALE_MIN ? '<div class="stale">Scores last updated at '+eventData.updatedAt.toDate().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+' — they may be a few minutes behind.</div>' : '';
+}
+function footer(){
+  if(!eventData||!eventData.updatedAt){ $('foot').textContent=''; return; }
+  $('foot').textContent = 'Updated '+eventData.updatedAt.toDate().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})
+    + (eventData.current && eventData.current!=='DONE' ? ' · Now playing '+eventData.current : '') + ' · updates automatically';
+}
+setInterval(staleCheck, 30000);
+
+function fail(msg){ $('evline').textContent='CIJE Robotics'; $('view-events').innerHTML='<div class="card center"><div class="err" style="margin:0">'+esc(msg)+'</div></div>'; show('view-events'); }
+
+init();
+</script>
+</body>
+</html>
