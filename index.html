@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#14213d">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>
   :root{
@@ -99,6 +100,7 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "342911211674",
   appId: "1:342911211674:web:90ccd515f325b44601a723"
 };
+const RECAPTCHA_KEY = '6LeFnEMuAAAAAHuMUS0GVgpP4Zh8UQvfzWEbW07q';   // reCAPTCHA (Fraud Defense) site key, locked to jebay1.github.io
 const LIVE_HOURS = 18;      // events updated within this many hours count as "today"
 const STALE_MIN  = 10;      // the scoreboard checks in at least every 8 min; warn if it's been longer than this
 
@@ -121,6 +123,9 @@ async function init(){
   if(typeof firebase==='undefined'){ fail('Could not load. Check your internet connection and refresh.'); return; }
   if(String(FIREBASE_CONFIG.apiKey).startsWith('PASTE')){ fail('This page has not been set up yet (Firebase config missing).'); return; }
   firebase.initializeApp(FIREBASE_CONFIG);
+  // App Check: proves requests come from this real page in a real browser, so scripts can't flood the database
+  try{ firebase.appCheck().activate(new firebase.appCheck.ReCaptchaEnterpriseProvider(RECAPTCHA_KEY), true); }
+  catch(e){ console.error('App Check failed to start', e); }
   db = firebase.firestore();
   const since = firebase.firestore.Timestamp.fromMillis(Date.now() - LIVE_HOURS*3600e3);
   let snap;
