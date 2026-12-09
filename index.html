@@ -29,6 +29,8 @@
   .row{display:flex;gap:8px}
   input#team{flex:1;min-width:0;font-size:22px;padding:12px 14px;border:2px solid var(--line);border-radius:10px;text-transform:uppercase;font-family:'Barlow Condensed',sans-serif;font-weight:700;letter-spacing:.5px}
   input#team:focus{outline:none;border-color:var(--blue)}
+  select#team{flex:1;min-width:0;font-size:20px;padding:12px 10px;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font-family:'Barlow Condensed',sans-serif;font-weight:700;-webkit-appearance:none;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--dim) 50%),linear-gradient(135deg,var(--dim) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 12px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding-right:32px}
+  select#team:focus{outline:none;border-color:var(--blue)}
   .btn{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:0 18px;font-size:18px;font-weight:700;font-family:'Barlow Condensed',sans-serif;cursor:pointer}
   .evbtn{display:block;width:100%;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px;font:inherit;cursor:pointer;color:var(--ink)}
   .evbtn b{font-family:'Barlow Condensed',sans-serif;font-size:20px;display:block}
@@ -74,12 +76,11 @@
 
   <div id="view-pick" class="hidden">
     <div class="card">
-      <label class="lbl" for="team">Type your team number</label>
+      <label class="lbl" for="team">Pick your team</label>
       <form class="row" id="pickform" autocomplete="off">
-        <input id="team" list="teamlist" inputmode="text" autocapitalize="characters" spellcheck="false" placeholder="e.g. 2YOSS">
+        <select id="team"><option value="">Choose your team…</option></select>
         <button class="btn" type="submit">Go</button>
       </form>
-      <datalist id="teamlist"></datalist>
       <div class="err hidden" id="pickerr"></div>
     </div>
   </div>
@@ -161,7 +162,11 @@ function openEvent(id){
   unsub = db.collection('events').doc(id).onSnapshot(doc => {
     if(!doc.exists){ store.del('fmt_event'); init(); return; }
     eventData = doc.data(); evLine();
-    $('teamlist').innerHTML = Object.keys(eventData.teams||{}).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).map(t=>'<option value="'+esc(t)+'">').join('');
+    const sel=$('team'), keep=sel.value;
+    sel.innerHTML='<option value="">Choose your team…</option>'+Object.keys(eventData.teams||{})
+      .sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}))
+      .map(t=>{ const sc=eventData.teams[t].school; return '<option value="'+esc(t)+'">'+esc(t)+(sc?' — '+esc(sc):'')+'</option>'; }).join('');
+    sel.value=keep;
     if(first){
       first=false;
       const savedTeam = store.get('fmt_team_'+id);
@@ -175,16 +180,15 @@ function openEvent(id){
 
 $('pickform').addEventListener('submit', ev => {
   ev.preventDefault();
-  const typed = $('team').value.trim().replace(/\s+/g,'').toUpperCase();
-  const keys = Object.keys((eventData&&eventData.teams)||{});
-  const hit = keys.find(k => k.replace(/\s+/g,'').toUpperCase()===typed);
-  if(!hit){
-    $('pickerr').textContent = typed ? 'No team "'+typed+'" in this tournament. Check the number on your team sign.' : 'Type your team number first.';
+  const hit = $('team').value;
+  if(!hit || !eventData.teams[hit]){
+    $('pickerr').textContent = 'Pick your team from the list first.';
     $('pickerr').classList.remove('hidden'); return;
   }
   $('pickerr').classList.add('hidden');
   teamId=hit; store.set('fmt_team_'+eventId, hit); renderTeam(); window.scrollTo(0,0);
 });
+$('team').addEventListener('change', ()=>{ if($('team').value) $('pickform').requestSubmit ? $('pickform').requestSubmit() : $('pickform').dispatchEvent(new Event('submit')); });
 function changeTeam(){ teamId=null; store.del('fmt_team_'+eventId); $('team').value=''; show('view-pick'); $('team').focus(); }
 
 function joinTeams(a){ return (a||[]).map(esc).join(' &amp; '); }
@@ -204,11 +208,14 @@ function renderTeam(){
   if(up.length){
     const n = up[0];
     const cls = n.b===0 ? 'now' : n.b===1 ? 'deck' : '';
-    const status = n.b===0 ? 'Your match is up NOW — go to the field!' : n.b===1 ? 'You\'re ON DECK — head to the field' : n.b+' matches before yours';
+    const at = n.f ? ' on '+esc(n.f) : '';
+    const status = n.b===0 ? 'You\'re up NEXT'+at+' — go there now!'
+                 : n.b===1 ? 'ON DECK — 1 match before yours'+at
+                 : n.b+' matches before yours'+at;
     let who='';
     if(isV5) who = '<span style="text-transform:uppercase;font-weight:700">'+esc(n.side)+' alliance</span>'+(n.with&&n.with.length?' with '+joinTeams(n.with):'')+(n.vs&&n.vs.length?' · vs '+joinTeams(n.vs):'');
     else if(n.with&&n.with.length) who = 'Partner: '+joinTeams(n.with);
-    html += '<div class="card next '+cls+'"><div class="tag">Next match · '+esc(n.m)+(n.t?' · '+esc(n.t):'')+'</div>'
+    html += '<div class="card next '+cls+'"><div class="tag">Your next match · '+esc(n.m)+'</div>'
       + '<div class="where">'+(n.f ? 'Field: '+esc(n.f) : esc(n.m))+'</div>'
       + (who?'<div class="what">'+who+'</div>':'')
       + '<div class="status">'+status+'</div></div>';
@@ -229,19 +236,31 @@ function renderTeam(){
       + '<div class="stat"><div class="num">'+esc(t.played)+'</div><div class="l">Played</div></div></div>';
   }
 
+  // ---- school average
+  if(t.school && eventData.schools && eventData.schools.length){
+    const i = eventData.schools.findIndex(s=>s.name===t.school);
+    if(i>=0){
+      const s = eventData.schools[i];
+      html += '<div class="card"><h2>Your school</h2><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px">'
+        + '<div><div style="font-weight:600">'+esc(s.name)+'</div><div class="muted" style="font-size:14px">'+s.teams+' team'+(s.teams===1?'':'s')+' played so far</div></div>'
+        + '<div style="text-align:right"><div class="num" style="font-size:30px;font-weight:800;line-height:1">'+esc(s.avg)+'</div>'
+        + '<div class="muted" style="font-size:12px;font-weight:600;letter-spacing:1px">'+(isV5?'AVG WP':'AVG POINTS')+' · #'+(i+1)+' OF '+eventData.schools.length+'</div></div></div></div>';
+    }
+  }
+
   // ---- rest of schedule
   if(up.length>1){
     html += '<div class="card"><h2>Coming up</h2><table>'
       + up.slice(1).map(u => '<tr><td class="qid">'+esc(u.m)+'</td><td>'
           + (u.f?'<b>'+esc(u.f)+'</b>':'') + (isV5?' <span class="side '+esc(u.side)+'">'+esc(u.side)+'</span>':'')
           + (u.with&&u.with.length?'<div class="muted" style="font-size:14px">with '+joinTeams(u.with)+(isV5&&u.vs?' · vs '+joinTeams(u.vs):'')+'</div>':'')
-          + '</td><td class="r muted">'+esc(u.t||'')+'</td></tr>').join('')
+          + '</td><td class="r muted" style="font-size:14px">'+(u.b===0?'next':u.b+' before')+'</td></tr>').join('')
       + '</table></div>';
   }
 
   // ---- past scores (newest first)
   if(hist.length){
-    html += '<div class="card"><h2>Your scores</h2><table>'
+    html += '<div class="card"><h2>All your scores ('+hist.length+')</h2><table>'
       + hist.slice().reverse().map(h => '<tr><td class="qid">'+esc(h.m)+'</td><td class="r"><span class="num" style="font-size:22px;font-weight:800">'+esc(h.s)+'</span>'
           + (isV5 ? '<span class="muted"> – '+esc(h.o)+'</span><span class="res '+esc(h.r)+'">'+esc(h.r)+'</span>' : '')
           + '</td></tr>').join('')
@@ -262,7 +281,7 @@ function staleCheck(){
 function footer(){
   if(!eventData||!eventData.updatedAt){ $('foot').textContent=''; return; }
   $('foot').textContent = 'Updated '+eventData.updatedAt.toDate().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})
-    + (eventData.current && eventData.current!=='DONE' ? ' · Now playing '+eventData.current : '') + ' · updates automatically';
+    + ' · updates automatically';
 }
 setInterval(staleCheck, 30000);
 
