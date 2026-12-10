@@ -265,7 +265,7 @@ function renderTeam(){
           + (isV5 ? '<span class="muted"> – '+esc(h.o)+'</span><span class="res '+esc(h.r)+'">'+esc(h.r)+'</span>' : '')
           + '</td></tr>').join('')
       + '</table>'
-      + (isV5?'':'<div class="muted" style="font-size:13px;margin-top:8px">After 4 matches your lowest score is dropped from your points.</div>')
+      + (isV5?'':'<div class="muted" style="font-size:13px;margin-top:8px">1 lowest score is dropped from your points for every 4 matches you play.</div>')
       + '</div>';
   }
   $('view-team').innerHTML = html;
