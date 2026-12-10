@@ -165,7 +165,7 @@ function openEvent(id){
     const sel=$('team'), keep=sel.value;
     sel.innerHTML='<option value="">Choose your team…</option>'+Object.keys(eventData.teams||{})
       .sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}))
-      .map(t=>{ const sc=eventData.teams[t].school; return '<option value="'+esc(t)+'">'+esc(t)+(sc?' — '+esc(sc):'')+'</option>'; }).join('');
+      .map(t=>'<option value="'+esc(t)+'">'+esc(t)+'</option>').join('');
     sel.value=keep;
     if(first){
       first=false;
