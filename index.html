@@ -220,7 +220,24 @@ function renderTeam(){
       + (who?'<div class="what">'+who+'</div>':'')
       + '<div class="status">'+status+'</div></div>';
   } else {
-    html += '<div class="card center"><h2>'+(eventData.current==='DONE'?'Qualifying matches are done':'No more matches for you')+'</h2><div class="muted">Watch the scoreboard for playoffs and awards.</div></div>';
+    const fin = eventData.finals && eventData.finals.length;
+    html += '<div class="card center"><h2>'+((eventData.current==='DONE'||fin)?'Qualifying matches are done':'No more matches for you')+'</h2><div class="muted">'+(fin?'See the finals below.':'Watch the scoreboard for playoffs and awards.')+'</div></div>';
+  }
+
+  // ---- finals (IQ / GO): in TM's order (F 1, F 2, ...), with the place for ones already played
+  if(eventData.finals && eventData.finals.length){
+    const rows = eventData.finals.map((f,i)=>({...f,i}));
+    const played = rows.filter(f=>f.s!=null).sort((a,b)=>(b.s-a.s)||(a.i-b.i));
+    let place=0, prev=null; played.forEach((f,k)=>{ if(f.s!==prev){ place=k+1; prev=f.s; } f.p=place; });
+    const ord = n => n+(n%100>=11&&n%100<=13?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th'));
+    html += '<div class="card"><h2>🏆 Finals</h2><table>'
+      + rows.map(f=>{
+          const mine = (f.t||[]).includes(teamId);
+          return '<tr'+(mine?' style="background:#fff4d6"':'')+'><td class="qid">'+esc(f.m)+'</td><td'+(mine?' style="font-weight:700"':'')+'>'+joinTeams(f.t)
+            + '<div class="muted" style="font-size:14px">'+(f.s==null?(f.f?esc(f.f):'Rink TBD'):(f.f?esc(f.f):''))+'</div></td>'
+            + '<td class="r">'+(f.s!=null?'<span class="num" style="font-size:22px;font-weight:800">'+esc(f.s)+'</span><div class="muted" style="font-size:13px;font-weight:700">'+ord(f.p)+' place</div>':'')+'</td></tr>';
+        }).join('')
+      + '</table></div>';
   }
 
   // ---- stats
@@ -258,14 +275,16 @@ function renderTeam(){
       + '</table></div>';
   }
 
-  // ---- past scores (newest first)
-  if(hist.length){
-    html += '<div class="card"><h2>All your scores ('+hist.length+')</h2><table>'
-      + hist.slice().reverse().map(h => '<tr><td class="qid">'+esc(h.m)+'</td><td class="r"><span class="num" style="font-size:22px;font-weight:800">'+esc(h.s)+'</span>'
+  // ---- past scores (newest first) - all of today's qualifying scores, plus your finals score once it's in
+  const myFinal = (eventData.finals||[]).find(f=>(f.t||[]).includes(teamId) && f.s!=null);
+  const allScores = hist.concat(myFinal&&!isV5 ? [{m:myFinal.m, s:myFinal.s}] : []);
+  if(allScores.length){
+    html += '<div class="card"><h2>All your scores ('+allScores.length+')</h2><table>'
+      + allScores.slice().reverse().map(h => '<tr><td class="qid">'+esc(h.m)+'</td><td class="r"><span class="num" style="font-size:22px;font-weight:800">'+esc(h.s)+'</span>'
           + (isV5 ? '<span class="muted"> – '+esc(h.o)+'</span><span class="res '+esc(h.r)+'">'+esc(h.r)+'</span>' : '')
           + '</td></tr>').join('')
       + '</table>'
-      + (isV5?'':'<div class="muted" style="font-size:13px;margin-top:8px">1 lowest score is dropped from your points for every 4 matches you play.</div>')
+      + (isV5?'':'<div class="muted" style="font-size:13px;margin-top:8px">1 lowest score is dropped from your points for every 4 matches you play.'+(myFinal?' (The finals score is separate.)':'')+'</div>')
       + '</div>';
   }
   $('view-team').innerHTML = html;
