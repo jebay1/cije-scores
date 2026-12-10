@@ -209,7 +209,7 @@ function renderTeam(){
     const n = up[0];
     const cls = n.b===0 ? 'now' : n.b===1 ? 'deck' : '';
     const at = n.f ? ' on '+esc(n.f) : '';
-    const status = n.b===0 ? 'You\'re up NEXT'+at+' — go there now!'
+    const status = n.b===0 ? 'PLAYING NOW'+at+' — go there now!'
                  : n.b===1 ? 'ON DECK — 1 match before yours'+at
                  : n.b+' matches before yours'+at;
     let who='';
