@@ -102,7 +102,7 @@ const FIREBASE_CONFIG = {
   appId: "1:342911211674:web:90ccd515f325b44601a723"
 };
 const RECAPTCHA_KEY = '6LeFnEMuAAAAAHuMUS0GVgpP4Zh8UQvfzWEbW07q';   // reCAPTCHA (Fraud Defense) site key, locked to jebay1.github.io
-const LIVE_MIN   = 30;      // only list tournaments whose scoreboard checked in within the last 30 min (it checks in every 8 min)
+const LIVE_MIN   = 60;      // a tournament stays listed for an hour after its scoreboard last checked in (it checks in every 8 min)
 const STALE_MIN  = 10;      // the scoreboard checks in at least every 8 min; warn if it's been longer than this
 
 const $ = id => document.getElementById(id);
